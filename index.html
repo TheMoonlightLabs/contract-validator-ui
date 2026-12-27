@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenAPI / MCP Contract Validator Playground</title>
+  <meta name="description" content="Interactive OpenAPI 3.1, MCP Tool Schema, and Agent-Net JSON-RPC contract validator playground with live endpoint testing, cURL export, and shareable permalinks." />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+            <path d="M16 3h3a2 2 0 0 1 2 2v3" />
+            <path d="M8 21H5a2 2 0 0 1-2-2v-3" />
+            <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Contract Validator Playground</h1>
+          <span class="brand-subtitle">OpenAPI 3.1 &middot; MCP Tool Schemas &middot; Agent-Net JSON-RPC</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btn-share" class="btn btn-secondary" type="button" title="Encode editor state into URL hash and copy permalink">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+          </svg>
+          <span>Share Permalink</span>
+        </button>
+
+        <button id="btn-curl" class="btn btn-secondary" type="button" title="View & copy cURL request for this contract">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="4 17 10 11 4 5" />
+            <line x1="12" y1="19" x2="20" y2="19" />
+          </svg>
+          <span>Copy cURL</span>
+        </button>
+
+        <button id="btn-theme" class="btn btn-icon" type="button" aria-label="Toggle dark/light theme" title="Toggle dark/light theme">
+          <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2" />
+            <path d="M12 20v2" />
+            <path d="m4.93 4.93 1.41 1.41" />
+            <path d="m17.66 17.66 1.41 1.41" />
+            <path d="M2 12h2" />
+            <path d="M20 12h2" />
+            <path d="m6.34 17.66-1.41 1.41" />
+            <path d="m19.07 4.93-1.41 1.41" />
+          </svg>
+          <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Preset & Control Bar -->
+    <section class="controlbar" aria-label="Presets and validation profile">
+      <div class="preset-group">
+        <span class="control-label">Load Sample:</span>
+        <div class="preset-pills" role="group" aria-label="Built-in contract presets">
+          <button class="preset-btn active" type="button" data-preset="mcp">
+            <span class="dot dot-emerald"></span>
+            Valid MCP Tool Schema
+          </button>
+          <button class="preset-btn" type="button" data-preset="openapi">
+            <span class="dot dot-rose"></span>
+            Broken OpenAPI 3.1 Spec
+          </button>
+          <button class="preset-btn" type="button" data-preset="jsonrpc">
+            <span class="dot dot-indigo"></span>
+            Agent-Net JSON-RPC Contract
+          </button>
+        </div>
+      </div>
+
+      <div class="profile-group">
+        <label for="spec-mode" class="control-label">Profile:</label>
+        <select id="spec-mode" class="select-input" aria-label="Contract validation profile">
+          <option value="auto">Auto-detect</option>
+          <option value="mcp">MCP Tool Schema</option>
+          <option value="openapi">OpenAPI 3.1</option>
+          <option value="jsonrpc">Agent-Net JSON-RPC</option>
+        </select>
+
+        <button id="btn-validate" class="btn btn-primary" type="button" title="Run validation (Ctrl/Cmd + Enter)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="5 3 19 12 5 21 5 3" />
+          </svg>
+          <span>Validate</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Main Two-Pane Workbench -->
+    <main class="workbench">
+      <!-- Left Pane: Schema/Contract JSON Editor -->
+      <section class="pane pane-editor" aria-label="Contract JSON Editor">
+        <div class="pane-header">
+          <div class="pane-title-group">
+            <h2 class="pane-title">Contract JSON</h2>
+            <span id="json-syntax-pill" class="mini-pill mini-pill-ok">Valid JSON</span>
+          </div>
+          <div class="pane-tools">
+            <button id="btn-format" class="btn btn-ghost btn-xs" type="button" title="Pretty-print JSON (2 spaces)">Format</button>
+            <button id="btn-minify" class="btn btn-ghost btn-xs" type="button" title="Minify JSON">Minify</button>
+            <button id="btn-copy-json" class="btn btn-ghost btn-xs" type="button" title="Copy JSON to clipboard">Copy</button>
+            <button id="btn-clear" class="btn btn-ghost btn-xs" type="button" title="Clear editor">Clear</button>
+          </div>
+        </div>
+
+        <div class="editor-container">
+          <div id="line-gutter" class="line-gutter" aria-hidden="true">1</div>
+          <textarea
+            id="schema-editor"
+            class="code-editor"
+            spellcheck="false"
+            autocapitalize="off"
+            autocomplete="off"
+            autocorrect="off"
+            aria-label="Schema or Contract JSON editor"
+            placeholder="Paste an OpenAPI 3.1 spec, MCP tool schema, or Agent-Net JSON-RPC contract..."
+          ></textarea>
+        </div>
+
+        <div class="pane-footer">
+          <span id="cursor-status" class="mono-meta">Ln 1, Col 1</span>
+          <div class="footer-right">
+            <span id="size-status" class="mono-meta">0 lines &middot; 0 B</span>
+            <span class="kbd-hint"><kbd>Ctrl/&#8984;</kbd>+<kbd>Enter</kbd> validate</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Pane: Live Validation Report -->
+      <section class="pane pane-report" aria-label="Live Validation Report">
+        <div class="pane-header">
+          <div class="pane-title-group">
+            <h2 class="pane-title">Validation Report</h2>
+            <span id="detected-spec-pill" class="mini-pill mini-pill-neutral">Detecting...</span>
+          </div>
+          <div class="pane-tools">
+            <span id="engine-badge" class="engine-badge">Client Engine</span>
+          </div>
+        </div>
+
+        <!-- Optional Live Worker Endpoint Testing Bar -->
+        <div class="endpoint-bar">
+          <div class="endpoint-input-wrap">
+            <label for="worker-url" class="sr-only">Cloudflare Worker Endpoint URL</label>
+            <span class="endpoint-prefix">POST</span>
+            <input
+              id="worker-url"
+              type="url"
+              class="endpoint-input"
+              placeholder="Optional Cloudflare Worker URL (e.g. https://validator.workers.dev/validate)"
+              autocomplete="off"
+            />
+            <button id="btn-clear-url" class="btn-clear-inline" type="button" title="Clear endpoint URL" hidden>&times;</button>
+          </div>
+          <button id="btn-test-endpoint" class="btn btn-secondary btn-sm" type="button">
+            Test Live Endpoint
+          </button>
+        </div>
+
+        <div id="fallback-banner" class="notice-banner" hidden></div>
+
+        <!-- Summary Hero Card -->
+        <div class="report-summary" id="report-summary">
+          <div class="summary-status-row">
+            <div id="status-badge" class="status-badge status-pass">
+              <span class="status-dot"></span>
+              <span id="status-text">PASS</span>
+            </div>
+            <div class="summary-metrics">
+              <div class="metric">
+                <span id="count-errors" class="metric-value text-error">0</span>
+                <span class="metric-label">Errors</span>
+              </div>
+              <div class="metric">
+                <span id="count-warnings" class="metric-value text-warn">0</span>
+                <span class="metric-label">Warnings</span>
+              </div>
+              <div class="metric">
+                <span id="count-passed" class="metric-value text-pass">0</span>
+                <span class="metric-label">Checks Passed</span>
+              </div>
+            </div>
+          </div>
+          <p id="summary-headline" class="summary-headline">Ready to validate.</p>
+        </div>
+
+        <!-- Severity Filter Bar -->
+        <div class="filter-bar" role="tablist" aria-label="Filter validation findings">
+          <button class="filter-tab active" type="button" data-filter="all">
+            All <span id="tab-count-all" class="tab-badge">0</span>
+          </button>
+          <button class="filter-tab" type="button" data-filter="error">
+            Errors <span id="tab-count-error" class="tab-badge">0</span>
+          </button>
+          <button class="filter-tab" type="button" data-filter="warning">
+            Warnings <span id="tab-count-warning" class="tab-badge">0</span>
+          </button>
+          <button class="filter-tab" type="button" data-filter="passed">
+            Passed Checks <span id="tab-count-passed" class="tab-badge">0</span>
+          </button>
+        </div>
+
+        <!-- Structured Error & Check List -->
+        <div id="report-list" class="report-list" aria-live="polite"></div>
+
+        <div class="pane-footer">
+          <span id="report-timestamp" class="mono-meta">Validated locally</span>
+          <span class="mono-meta">Click any JSON path to jump to line</span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- cURL Export Modal -->
+  <div id="curl-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="curl-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="curl-modal-title">cURL Command</h3>
+          <p class="modal-subtitle">Reproduce this validation request against your Cloudflare Worker endpoint.</p>
+        </div>
+        <button id="btn-close-curl" class="btn btn-icon btn-sm" type="button" aria-label="Close cURL modal">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="curl-options">
+          <label class="toggle-check">
+            <input id="curl-compact" type="checkbox" />
+            <span>Single-line compact</span>
+          </label>
+          <span id="curl-endpoint-note" class="mono-meta"></span>
+        </div>
+        <pre id="curl-preview" class="code-preview"></pre>
+      </div>
+
+      <div class="modal-footer">
+        <button id="btn-copy-curl-modal" class="btn btn-primary" type="button">Copy cURL to Clipboard</button>
+        <button id="btn-close-curl-2" class="btn btn-secondary" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
